@@ -1,0 +1,39 @@
+pipeline {
+    agent any 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+    }
+    environment {
+        AWS_CREDENTIALS = credentials('aws-credentials')
+        AWS_ACCESS_KEY_ID = "${AWS_CREDENTIALS_USR}"
+        AWS_SECRET_ACCESS = "${AWS_CREDENTIALS_PSW}"
+    }
+    stages {
+        stage ("Code") {
+            checkout scm
+        }
+        stage ("Init") {
+            steps {
+                bat "terraform init -input=false"
+            }
+        }
+        stage("Validate") {
+            steps {
+                bat "terraform validate"
+            }
+        }
+        stage("Plan") {
+            steps {
+                bat "terraform plan -input=false -out=tfplan"
+            }
+        }
+        stage("Approval"){
+            steps {
+                input message: "Please review and give approval",
+                ok: "Approved"
+            }
+        }
+    }
+}
