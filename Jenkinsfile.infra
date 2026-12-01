@@ -12,7 +12,9 @@ pipeline {
     }
     stages {
         stage ("Code") {
+            steps {
             checkout scm
+            }
         }
         stage ("Init") {
             steps {
