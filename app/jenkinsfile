@@ -1,0 +1,112 @@
+pipeline {
+    agent any 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+    }
+    parameters {
+        string(name: "INSTANCE_ID", defaultValue: '', description: "ec2 instance id")
+        string(name: "EC2_PUBLIC_IP", defaultValue: '', description: "ec2 public ip")
+        string(name: "ECR_REPOSITORY_URL", defaultValue: '', description: "ECR repository URL")
+    }
+    environment {
+        AWS_CREDENTIALS = credentials("aws-credentials")
+        AWS_ACCESS_KEY_ID = "${AWS_CREDENTIALS_USR}"
+        AWS_SECRET_ACCESS_KEY = "${AWS_CREDENTIALS_PSW}"
+        AWS_REGION = "us-east-2"
+        AWS_DEFAULT_REGION = "us-east-2"
+    }
+    stages {
+        stage("code") {
+            steps {
+                checkout scm
+            }
+        }
+    
+        stage("Validate Parameters") {
+            steps {
+                script {
+                    if (!params.INSTANCE_ID?.trim()) {
+                        error('INSTANCE_ID is missing')
+                    }
+                    if (!params.EC2_PUBLIC_IP?.trim()) {
+                        error('EC2_PUBLIC_IP is missing')
+                    }
+                    if (!params.ECR_REPOSITORY_URL?.trim()) {
+                        error('ECR_REPOSITORY_URL is missing')
+                    }
+    
+                    env.ECR_REGISTRY = params.ECR_REPOSITORY_URL.split('/')[0]
+                }
+            }
+        }
+    
+        stage("Build") {
+            steps {
+                bat 'docker build -t devops-project:v1 .'
+            }
+        }
+    
+        stage("ECR Authentication") {
+            steps {
+                bat '''
+                    aws ecr get-login-password --region %AWS_DEFAULT_REGION% | docker login --username AWS --password-stdin %ECR_REGISTRY%
+                '''
+            }
+        }
+    
+        stage("Docker Tag") {
+            steps {
+                bat 'docker tag devops-project:v1 %ECR_REPOSITORY_URL%:v1'
+            }
+        }
+    
+        stage("Docker Push") {
+            steps {
+                bat 'docker push %ECR_REPOSITORY_URL%:v1'
+            }
+        }
+    
+        stage('EC2 SSH Connection') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    bat '''
+                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "echo SSH connection successful"
+                    '''
+                }
+            }
+        }
+    
+        stage('EC2 Docker Setup') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    bat '''
+                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "sudo dnf update -y && sudo dnf install -y docker && sudo systemctl enable --now docker"
+                    '''
+                }
+            }
+        }
+    
+        stage('EC2 ECR Authentication') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    bat '''
+                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "aws ecr get-login-password --region us-east-2 | sudo docker login --username AWS --password-stdin %ECR_REGISTRY%"
+                    '''
+                }
+            }
+        }
+    
+        stage('EC2 Docker Deployment') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    bat '''
+                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "sudo docker pull %ECR_REPOSITORY_URL%:v1 && (sudo docker rm -f devops-python-app || true) && sudo docker run -d --name devops-python-app --restart unless-stopped -p 5000:5000 %ECR_REPOSITORY_URL%:v1"
+                    '''
+                }
+            }
+        }
+}
+
+}
