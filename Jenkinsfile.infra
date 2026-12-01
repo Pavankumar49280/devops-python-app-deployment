@@ -18,17 +18,23 @@ pipeline {
         }
         stage ("Init") {
             steps {
+                dir('terraform') {
                 bat "terraform init -input=false"
+                }
             }
         }
         stage("Validate") {
             steps {
+                dir('terraform') {
                 bat "terraform validate"
+                }
             }
         }
         stage("Plan") {
             steps {
+                dir('terraform') {
                 bat "terraform plan -input=false -out=tfplan"
+                }
             }
         }
         stage("Approval"){
