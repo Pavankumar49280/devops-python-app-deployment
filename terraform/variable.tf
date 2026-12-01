@@ -15,5 +15,5 @@ variable "itype" {
 
 variable "admin_cidr" {
     type = string
-    default = "Your public IP address in CIDR notation"
+    description = "Your public IP address in CIDR notation"
 }

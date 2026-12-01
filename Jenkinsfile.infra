@@ -33,7 +33,7 @@ pipeline {
         stage("Plan") {
             steps {
                 dir('terraform') {
-                bat "terraform plan -input=false -out=tfplan"
+                bat "terraform plan -input=false -var-file=terraform.tfvars -out=tfplan"
                 }
             }
         }
