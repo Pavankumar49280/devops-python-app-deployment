@@ -5,7 +5,7 @@ variable "ports" {
 
 variable "ami_id" {
   type    = string
-  default = "ami-000d209a4fc9822c4"
+  default = "ami-07c7e8b60dec8165c"
 }
 
 variable "itype" {
