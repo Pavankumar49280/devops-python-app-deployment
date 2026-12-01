@@ -48,16 +48,34 @@ pipeline {
                 ok: "Approved"
             }
         }
+        stage("Apply"){
+            steps {
+                dir ("terraform"){
+                    bat 'terraform apply -input=false tfplan'
+                }
+            }
+        }
         stage("Terraform Outputs") {
             steps {
                 dir ("terraform") {
                     script {
                         env.INSTANCE_ID = bat(script: 'terraform output -raw instance_id', returnStdout:true).trim()
-                        env.PUBLIC_IP = bat(script: "terraform output -raw public_ip", returnStdou:true).trim()
+                        env.EC2_PUBLIC_IP = bat(script: "terraform output -raw public_ip", returnStdout:true).trim()
                         env.ECR_REPOSITORY_URL= bat(script: "terraform output -raw ecr_repository_url", returnStdout:true).trim()
                     }
                 }
             }
-          }
+        }
+        stage("Trigger Application Pipeline") {
+            steps {
+                build job: 'devops-application',
+                parameters: [
+                    string(name: 'INSTANCE_ID', value: env.INSTANCE_ID ),
+                    string(name: 'EC2_PUBLIC_IP', value: env.EC2_PUBLIC_IP),
+                    string(name: 'ECR_REPOSITORY_URL', value: env.ECR_REPOSITORY_URL)
+                ],
+                wait: false
+            }
+        }
     }
 }

@@ -1,9 +1,9 @@
 resource "aws_ecr_repository" "myecr" {
-  name                 = "My-First-repo"
+  name                 = "my-first-repo"
   image_tag_mutability = "MUTABLE"
   tags = {
-    name = "OnePlus"
-    environment : "dev"
+    Name = "my-first-repo"
+    Environment : "dev"
 
   }
 }

@@ -71,18 +71,20 @@ pipeline {
         stage('EC2 SSH Connection') {
             steps {
                 sshagent(credentials: ['ec2-ssh-key']) {
+                     retry(12) {
+                        sleep(time: 10, unit: 'SECONDS')
                     bat '''
                         ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "echo SSH connection successful"
                     '''
+                    }
                 }
             }
         }
-    
         stage('EC2 Docker Setup') {
             steps {
                 sshagent(credentials: ['ec2-ssh-key']) {
                     bat '''
-                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "sudo dnf update -y && sudo dnf install -y docker && sudo systemctl enable --now docker"
+                        ssh -o StrictHostKeyChecking=no ec2-user@%EC2_PUBLIC_IP% "sudo dnf update -y && sudo dnf install -y docker awscli-2 && sudo systemctl enable --now docker && aws --version"
                     '''
                 }
             }
