@@ -48,5 +48,16 @@ pipeline {
                 ok: "Approved"
             }
         }
+        stage("Terraform Outputs") {
+            steps {
+                dir ("terraform") {
+                    script {
+                        env.INSTANCE_ID = bat(script: 'terraform output -raw instance_id', returnStdout:true).trim()
+                        env.PUBLIC_IP = bat(script: "terraform output -raw public_ip", returnStdou:true).trim()
+                        env.ECR_REPOSITORY_URL= bat(script: "terraform output -raw ecr_repository_url", returnStdout:true).trim()
+                    }
+                }
+            }
+          }
     }
 }

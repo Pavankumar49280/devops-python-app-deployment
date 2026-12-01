@@ -10,4 +10,5 @@ resource "aws_instance" "myserver" {
   root_block_device {
     volume_size = 25
   }
+  iam_instance_profile = aws_iam_instance_profile.ec2_profile.name
 }
